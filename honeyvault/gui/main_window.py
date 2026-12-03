@@ -383,7 +383,7 @@ class MainWindow(QMainWindow):
         st = self.service.stats()
         if not st:
             return
-        # 物理膨胀系数 T 不在状态栏展示（信息密度过高，答辩时口头说明即可），
+        # 物理膨胀系数 T 不在状态栏展示（信息密度过高，口头说明即可），
         # 这里只保留三项：版本、凭证条数、文件大小。
         self.stat_left.setText(
             f"v{st['version']} · {st['count']} 条凭证 · 文件 {st['size_mb']} MB"

@@ -581,7 +581,7 @@ class GeneratorDialog(QDialog):
         title = QLabel("生成模拟凭证")
         title.setObjectName("CardTitle")
         lay.addWidget(title)
-        tip = QLabel("同一个种子生成同一批数据，便于复现与答辩演示。")
+        tip = QLabel("同一个种子生成同一批数据，便于复现与演示。")
         tip.setObjectName("CardDesc")
         lay.addWidget(tip)
 

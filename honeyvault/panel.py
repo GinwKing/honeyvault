@@ -1,7 +1,7 @@
 """服务端控制台页面（中文，macOS 桌面应用风格）。
 
 为什么要有它：FastAPI 自带的 /docs 是 Swagger UI，按钮和栏目（Try it out /
-Execute / Parameters）是它自己写死的英文，没有中文语言包。答辩要投屏，必须全中文。
+Execute / Parameters）是它自己写死的英文，没有中文语言包。投屏演示必须全中文。
 
 样式与桌面客户端同源：macOS 的语义令牌（windowBackground / controlBackground /
 label / secondaryLabel / separator / systemBlue），亮暗双主题，靠"灰底 + 白卡片
