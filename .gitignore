@@ -1,0 +1,37 @@
+# ---------------------------------------------------------------- Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# ---------------------------------------------------------------- 本地运行数据
+# server.secret 是服务端 token 的签名密钥，泄了等于能伪造会话；绝不入库。
+data/server.secret
+data/server.db*
+data/e2e.db*
+data/local/
+*.hv
+
+# ---------------------------------------------------------------- 构建产物
+# exe 单文件 60 MB，进仓库会让 clone 极慢，且 GitHub 对 >50 MB 文件告警。
+# 需要分发包请走 Releases（附件不计入仓库体积）。
+build/
+build_backup/
+dist/
+*.exe
+*.zip
+*.spec.bak
+
+# 交付包整目录（内嵌 exe 与 zip，同上）
+交付包_HoneyVault/
+
+# ---------------------------------------------------------------- 杂项
+experiments/results/*.json
+experiments/results/_old_panel/
+assets/_preview_*.png
+*.log
+.DS_Store
+Thumbs.db

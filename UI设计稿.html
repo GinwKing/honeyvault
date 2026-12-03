@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>HoneyVault · UI 设计稿</title>
+<style>
+  :root{
+    /* 中性色阶：仅靠明暗建立层级，无彩色主色 */
+    --bg:#F4F4F3;        /* 页面底 */
+    --surface:#FFFFFF;   /* 窗口 / 卡片 */
+    --surface-2:#FAFAF9; /* 表头、次级面 */
+    --hover:#F0F0EE;
+    --active:#E8E8E6;
+    --line:#E4E4E2;
+    --line-2:#D6D6D3;
+    --ink:#1A1A1A;       /* 主操作底 / 一级文字 */
+    --t1:#1C1C1A;
+    --t2:#6A6A67;
+    --t3:#97978F;
+    --danger:#9B2C2C;    /* 仅文字，不做底色 */
+    --ok:#3C6E47;
+
+    /* 间距：固定档位 */
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    /* 圆角：只有两档 */
+    --r1:4px; --r2:8px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--t1);
+    font:13px/1.55 "Microsoft YaHei UI","Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:var(--s6) var(--s5) 64px}
+
+  /* ---------- 页头 ---------- */
+  .head{display:flex;align-items:baseline;gap:var(--s3);padding-bottom:var(--s3);border-bottom:1px solid var(--line);margin-bottom:var(--s5)}
+  .head h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.2px}
+  .head p{margin:0;color:var(--t2);font-size:12px}
+
+  /* ---------- 规范变量区 ---------- */
+  .tokens{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s5);margin-bottom:var(--s6)}
+  .tcard{border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);padding:var(--s3) var(--s4) var(--s4)}
+  .tcard h2{margin:0 0 var(--s3);font-size:12px;font-weight:600;color:var(--t2);letter-spacing:.4px}
+  .sw{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3)}
+  .sw div{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--t2);font-family:Consolas,monospace}
+  .chip{width:14px;height:14px;border-radius:2px;border:1px solid var(--line-2)}
+  .scale{display:flex;align-items:flex-end;gap:var(--s3);height:34px}
+  .scale span{display:block;background:var(--ink);width:6px;opacity:.8}
+  .scale i{font-size:11px;color:var(--t2);font-style:normal;font-family:Consolas,monospace;align-self:center}
+  .radius{display:flex;gap:var(--s3);align-items:center}
+  .radius b{display:block;width:34px;height:34px;border:1px solid var(--line-2);background:var(--surface-2)}
+  .radius small{font-size:11px;color:var(--t2);font-family:Consolas,monospace;display:block;margin-top:4px;text-align:center}
+
+  /* ---------- 屏区 ---------- */
+  .screen{margin-bottom:var(--s6)}
+  .shead{display:flex;align-items:baseline;gap:var(--s3);margin-bottom:var(--s3)}
+  .shead .n{font-size:11px;font-family:Consolas,monospace;color:var(--t3)}
+  .shead h3{margin:0;font-size:13px;font-weight:600}
+  .shead span{font-size:12px;color:var(--t2)}
+  .stage{display:flex;justify-content:center;background:#EDEDEB;border-radius:var(--r2);padding:var(--s5)}
+
+  /* ---------- 窗口外壳 ---------- */
+  .win{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r2);overflow:hidden;display:flex;flex-direction:column}
+  .winbar{height:38px;display:flex;align-items:center;padding:0 var(--s2) 0 var(--s4);border-bottom:1px solid var(--line);background:var(--surface)}
+  .winbar .name{font-size:13px;font-weight:600}
+  .winbar .sep{color:var(--line-2);margin:0 var(--s2)}
+  .winbar .acct{font-size:12px;color:var(--t2)}
+  .winbar .right{margin-left:auto;display:flex;align-items:center;gap:var(--s3)}
+  .stat{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--t2)}
+  .stat.on{color:var(--ok)}
+  .wbtn{width:30px;height:26px;display:grid;place-items:center;border:0;background:none;color:var(--t2);border-radius:var(--r1);cursor:default}
+  .wbtn:hover{background:var(--hover)}
+
+  /* ---------- 图标 ---------- */
+  .i{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:0 0 14px}
+  .i-lg{width:18px;height:18px}
+
+  /* ---------- 工具栏 ---------- */
+  .bar{display:flex;align-items:center;padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);gap:var(--s5)}
+  .grp{display:flex;align-items:center;gap:2px}
+  .btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 var(--s2);border:1px solid transparent;border-radius:var(--r1);background:none;color:var(--t1);font:inherit;font-size:13px;cursor:default;white-space:nowrap}
+  .btn:hover{background:var(--hover)}
+  .btn:active{background:var(--active)}
+  .btn.dim{color:var(--danger)}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff;height:32px;padding:0 var(--s3);font-weight:500}
+  .btn.primary:hover{background:#000}
+  .btn.wide{width:100%;justify-content:center;height:36px;font-size:13px}
+  .btn.line{border-color:var(--line-2);background:var(--surface)}
+  .btn.line:hover{background:var(--surface-2)}
+
+  /* ---------- 搜索行 ---------- */
+  .searchrow{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4) var(--s2)}
+  .field{display:flex;align-items:center;gap:6px;height:30px;padding:0 var(--s2);border:1px solid var(--line-2);border-radius:var(--r1);background:var(--surface);width:280px;color:var(--t3)}
+  .field input{border:0;outline:0;background:none;font:inherit;font-size:13px;color:var(--t1);width:100%}
+  .field.focus{border-color:var(--ink)}
+  .count{font-size:12px;color:var(--t2);margin-left:auto}
+
+  /* ---------- 表格 ---------- */
+  .table{width:100%;border-collapse:collapse;table-layout:fixed}
+  .table th{height:30px;text-align:left;font-size:12px;font-weight:600;color:var(--t2);background:var(--surface-2);border-bottom:1px solid var(--line);padding:0 var(--s3);white-space:nowrap}
+  .table td{height:34px;padding:0 var(--s3);border-bottom:1px solid var(--line);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .table tr:last-child td{border-bottom:0}
+  .table tr.sel td{background:var(--hover)}
+  .table td.num{font-family:"Cascadia Mono",Consolas,monospace;letter-spacing:.4px}
+  .table td.mute{color:var(--t2);font-size:12px}
+  .table td.last{padding-right:var(--s4);text-align:right}
+  .table th.last{text-align:right;padding-right:var(--s4)}
+  .mask{letter-spacing:2px;color:var(--t2)}
+
+  /* ---------- 状态栏 ---------- */
+  .status{height:30px;display:flex;align-items:center;gap:var(--s3);padding:0 var(--s4);border-top:1px solid var(--line);background:var(--surface-2);font-size:12px;color:var(--t2)}
+  .status .dot{color:var(--line-2)}
+  .status .r{margin-left:auto}
+
+  /* ---------- 解锁窗口 ---------- */
+  .lock{width:400px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r2);padding:var(--s6) var(--s6) var(--s5)}
+  .lock .logo{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:var(--r1);color:var(--t1);margin-bottom:var(--s4)}
+  .lock h2{margin:0 0 var(--s1);font-size:17px;font-weight:600}
+  .lock .sub{margin:0 0 var(--s5);font-size:12px;color:var(--t2)}
+  .lock label{display:block;font-size:12px;color:var(--t2);margin-bottom:var(--s1)}
+  .lock .row{margin-bottom:var(--s3)}
+  .lock .inp{height:32px;width:100%;border:1px solid var(--line-2);border-radius:var(--r1);background:var(--surface);padding:0 var(--s2);font:inherit;font-size:13px;color:var(--t1)}
+  .lock .inp.ph{color:var(--t3)}
+  .lock .inp.focus{border-color:var(--ink)}
+  .lock .note{margin:var(--s3) 0 0;font-size:12px;color:var(--t2);line-height:1.5}
+  .lock .alt{display:flex;justify-content:center;margin-top:var(--s3)}
+  .txtbtn{border:0;background:none;font:inherit;font-size:12px;color:var(--t2);padding:var(--s1) 2px;cursor:default;border-radius:var(--r1)}
+  .txtbtn:hover{color:var(--t1);text-decoration:underline}
+
+  /* ---------- 对话框 ---------- */
+  .dlg{width:460px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r2)}
+  .dlg .dt{padding:var(--s4) var(--s5);border-bottom:1px solid var(--line);display:flex;align-items:center}
+  .dlg .dt h4{margin:0;font-size:14px;font-weight:600}
+  .dlg .db{padding:var(--s4) var(--s5)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3) var(--s4)}
+  .f label{display:block;font-size:12px;color:var(--t2);margin-bottom:var(--s1)}
+  .f .inp{height:32px;width:100%;border:1px solid var(--line-2);border-radius:var(--r1);padding:0 var(--s2);font:inherit;font-size:13px}
+  .f .inp.focus{border-color:var(--ink)}
+  .f.full{grid-column:1 / -1}
+  .hint{margin-top:var(--s3);font-size:12px;color:var(--t2);display:flex;align-items:center;gap:6px}
+  .dlg .df{display:flex;align-items:center;padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:var(--surface-2);gap:var(--s2)}
+  .dlg .df .sp{margin-left:auto}
+  .btn.sm{height:30px;padding:0 var(--s3)}
+
+  .caption{margin-top:var(--s3);font-size:12px;color:var(--t2)}
+  .caption b{font-weight:600;color:var(--t1)}
+</style>
+</head>
+<body>
+<div style="max-width:1080px;margin:16px auto 0;padding:12px 16px;border:1px solid #e5e5e5;border-radius:10px;background:#f5f5f5;font:13px/1.6 'Microsoft YaHei UI',system-ui;color:#171717">本页是 <b>上一版静态设计稿</b>（不含组件状态与暗色）。实现已按 shadcn/ui 语义 token 重做，最新规范见 <code>UI规范_shadcn.md</code>，实际界面见 <code>experiments/results/ui_main.png</code> 与 <code>ui_kit.png</code>。</div>
+<div class="wrap">
+
+  <div class="head">
+    <h1>HoneyVault 界面设计</h1>
+    <p>中性色 · 明暗对比 · 固定间距圆角 · 统一线性图标</p>
+  </div>
+
+  <!-- 规范变量 -->
+  <div class="tokens">
+    <div class="tcard">
+      <h2>01 颜色（仅中性灰阶 + 单一近黑）</h2>
+      <div class="sw">
+        <div><span class="chip" style="background:#F4F4F3"></span>bg F4F4F3</div>
+        <div><span class="chip" style="background:#FFFFFF"></span>surface FFFFFF</div>
+        <div><span class="chip" style="background:#FAFAF9"></span>surface-2 FAFAF9</div>
+        <div><span class="chip" style="background:#E4E4E2"></span>line E4E4E2</div>
+        <div><span class="chip" style="background:#1A1A1A"></span>ink 1A1A1A</div>
+        <div><span class="chip" style="background:#1C1C1A"></span>text 1C1C1A</div>
+        <div><span class="chip" style="background:#6A6A67"></span>text-2 6A6A67</div>
+        <div><span class="chip" style="background:#97978F"></span>text-3 97978F</div>
+        <div><span class="chip" style="background:#9B2C2C"></span>danger 9B2C2C</div>
+      </div>
+    </div>
+    <div class="tcard">
+      <h2>02 间距（4 的倍数，六档）</h2>
+      <div class="scale">
+        <div style="text-align:center"><span style="height:4px"></span><i>4</i></div>
+        <div style="text-align:center"><span style="height:8px"></span><i>8</i></div>
+        <div style="text-align:center"><span style="height:12px"></span><i>12</i></div>
+        <div style="text-align:center"><span style="height:16px"></span><i>16</i></div>
+        <div style="text-align:center"><span style="height:24px"></span><i>24</i></div>
+        <div style="text-align:center"><span style="height:32px"></span><i>32</i></div>
+      </div>
+      <p class="caption" style="margin-top:var(--s2)">组内 2–4，组间 16–24，区间 24–32</p>
+    </div>
+    <div class="tcard">
+      <h2>03 圆角（两档）</h2>
+      <div class="radius">
+        <div><b style="border-radius:4px"></b><small>4 控件</small></div>
+        <div><b style="border-radius:8px"></b><small>8 容器</small></div>
+        <div><b style="border-radius:100px;width:14px;height:14px;margin-top:10px"></b><small>99 状态点</small></div>
+      </div>
+      <p class="caption" style="margin-top:var(--s1)">同一层只用一档，不混用</p>
+    </div>
+  </div>
+
+  <!-- 屏 01 -->
+  <div class="screen">
+    <div class="shead"><span class="n">01</span><h3>解锁</h3><span>400 × 480 · 三个因子，一个主操作</span></div>
+    <div class="stage">
+      <div class="lock">
+        <div class="logo">
+          <svg class="i i-lg" viewBox="0 0 18 18"><rect x="3.5" y="8" width="11" height="7" rx="1.2"/><path d="M6 8V6.2a3 3 0 016 0V8"/></svg>
+        </div>
+        <h2>解锁口令库</h2>
+        <p class="sub">用主密码与交易 PIN 打开本地密文库</p>
+
+        <div class="row">
+          <label>账号</label>
+          <input class="inp" value="demo@honeyvault.local">
+        </div>
+        <div class="row">
+          <label>主密码</label>
+          <input class="inp" type="password" value="Master#2026">
+        </div>
+        <div class="row">
+          <label>交易 PIN</label>
+          <input class="inp focus" value="246810">
+        </div>
+
+        <button class="btn primary wide">解锁</button>
+        <p class="note">主密码错误时不会报错，会打开一份内容不同的诱饵库。这是设计特性。</p>
+        <div class="alt"><button class="txtbtn">新建口令库</button></div>
+      </div>
+    </div>
+    <p class="caption"><b>对齐：</b>标题、副标题、三个标签、三个输入框、主按钮左边缘全部落在同一条 24px 基线上。</p>
+  </div>
+
+  <!-- 屏 02 -->
+  <div class="screen">
+    <div class="shead"><span class="n">02</span><h3>主界面</h3><span>940 × 560 · 工具栏四组，用留白分组，不用分割线</span></div>
+    <div class="stage">
+      <div class="win" style="width:940px;height:560px">
+
+        <div class="winbar">
+          <span class="name">金融蜜罐口令库</span>
+          <span class="sep">/</span>
+          <span class="acct">demo@honeyvault.local</span>
+          <div class="right">
+            <span class="stat on">服务端在线</span>
+            <button class="wbtn"><svg class="i" viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
+            <button class="wbtn"><svg class="i" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1"/></svg></button>
+            <button class="wbtn"><svg class="i" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+          </div>
+        </div>
+
+        <div class="bar">
+          <div class="grp">
+            <button class="btn"><svg class="i" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg>新增</button>
+            <button class="btn"><svg class="i" viewBox="0 0 16 16"><path d="M3 13l.6-2.6 6.6-6.6a1.2 1.2 0 011.7 0l.4.4a1.2 1.2 0 010 1.7L5.6 12.4 3 13z"/></svg>编辑</button>
+            <button class="btn dim"><svg class="i" viewBox="0 0 16 16"><path d="M3.5 5h9M6.5 5V3.6h3V5M5.2 5l.5 7.4h4.6L10.8 5"/></svg>删除</button>
+          </div>
+          <div class="grp">
+            <button class="btn"><svg class="i" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="7" height="7" rx="1"/><path d="M3.5 10.5V4a.5.5 0 01.5-.5h6.5"/></svg>复制口令</button>
+            <button class="btn"><svg class="i" viewBox="0 0 16 16"><path d="M1.8 8S4.2 4.2 8 4.2 14.2 8 14.2 8 11.8 11.8 8 11.8 1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.7"/></svg>显示口令</button>
+          </div>
+          <div class="grp">
+            <button class="btn"><svg class="i" viewBox="0 0 16 16"><path d="M8 11.5V3.5M4.8 6.7L8 3.5l3.2 3.2M3.5 13h9"/></svg>同步上传</button>
+            <button class="btn"><svg class="i" viewBox="0 0 16 16"><path d="M8 3.5v8M4.8 8.3L8 11.5l3.2-3.2M3.5 13h9"/></svg>服务端拉取</button>
+          </div>
+          <div class="grp">
+            <button class="btn"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.2v4"/><path d="M8 5.2v.1"/></svg>机制说明</button>
+          </div>
+        </div>
+
+        <div class="searchrow">
+          <div class="field">
+            <svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>
+            <input placeholder="搜索机构 / 账号 / 用户名 / 备注" value="">
+          </div>
+          <span class="count">共 24 条</span>
+        </div>
+
+        <table class="table">
+          <colgroup>
+            <col style="width:132px"><col style="width:168px"><col style="width:104px">
+            <col style="width:118px"><col><col style="width:112px">
+          </colgroup>
+          <thead>
+            <tr><th>机构</th><th>账号</th><th>用户名</th><th>口令</th><th>备注</th><th>最近修改</th></tr>
+          </thead>
+          <tbody>
+            <tr class="sel"><td>工商银行</td><td class="num">**** 0791</td><td>alice</td><td class="num">030303</td><td>备用金</td><td class="mute">11-15 20:26</td></tr>
+            <tr><td>招商银行</td><td class="num">**** 1234</td><td>alice</td><td class="num">281945</td><td>工资卡</td><td class="mute">11-15 20:26</td></tr>
+            <tr><td>建设银行</td><td class="num">**** 6620</td><td>alice</td><td class="num">705113</td><td>房贷扣款</td><td class="mute">11-15 20:26</td></tr>
+            <tr><td>中国银行</td><td class="num">**** 9264</td><td>alice_zh</td><td class="num">chen1981</td><td>定期存款</td><td class="mute">11-15 20:26</td></tr>
+            <tr><td>支付宝</td><td class="num">138****8888</td><td>alice</td><td class="num">Pay2026#</td><td>绑定手机</td><td class="mute">11-15 20:26</td></tr>
+            <tr><td>微信支付</td><td class="num">wx_88213</td><td>alice</td><td class="num">057391</td><td>收款码</td><td class="mute">11-15 20:26</td></tr>
+            <tr><td>云闪付</td><td class="num">139****2210</td><td>alice</td><td class="num">unionpay88</td><td>还款</td><td class="mute">11-15 20:26</td></tr>
+            <tr><td>国泰君安</td><td class="num">SH****4412</td><td>alice_zh</td><td class="num">864207</td><td>证券账户</td><td class="mute">11-15 20:26</td></tr>
+            <tr><td>交通银行</td><td class="num">**** 3388</td><td>alice</td><td class="mask">●●●●●●</td><td>信用卡</td><td class="mute">11-15 20:26</td></tr>
+            <tr><td>浦发银行</td><td class="num">**** 5017</td><td>alice</td><td class="mask">●●●●●●</td><td>理财</td><td class="mute">11-15 20:26</td></tr>
+          </tbody>
+        </table>
+
+        <div class="status">
+          <span>v1</span><span class="dot">·</span>
+          <span>物理膨胀 T=20</span><span class="dot">·</span>
+          <span>24 条凭证</span><span class="dot">·</span>
+          <span>0.05 MB</span>
+          <span class="r">加密方式 honey</span>
+        </div>
+
+      </div>
+    </div>
+    <p class="caption"><b>左对齐：</b>标题栏文字、工具栏首个图标、搜索框、表头与单元格、状态栏首字，全部对齐到同一条 16px 左边距。<b>分组：</b>工具栏四组，组内 2px、组间 24px，靠留白分组而非竖线。</p>
+  </div>
+
+  <!-- 屏 03 -->
+  <div class="screen">
+    <div class="shead"><span class="n">03</span><h3>凭证对话框</h3><span>460 × 320 · 两列栅格，标签统一在上</span></div>
+    <div class="stage">
+      <div class="dlg">
+        <div class="dt"><h4>编辑凭证</h4></div>
+        <div class="db">
+          <div class="grid2">
+            <div class="f"><label>机构</label><input class="inp" value="工商银行"></div>
+            <div class="f"><label>账号</label><input class="inp" value="**** 0791"></div>
+            <div class="f"><label>用户名</label><input class="inp" value="alice"></div>
+            <div class="f"><label>口令</label><input class="inp focus" value="030303"></div>
+            <div class="f full"><label>备注</label><input class="inp" value="备用金"></div>
+          </div>
+          <p class="hint">
+            <svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.2v4"/><path d="M8 5.2v.1"/></svg>
+            口令形态：pin6 · 6 位数字
+          </p>
+        </div>
+        <div class="df">
+          <button class="btn line sm"><svg class="i" viewBox="0 0 16 16"><path d="M9.5 3.5A4.5 4.5 0 019.5 12.5"/><path d="M6.4 5.6L4 8l2.4 2.4"/></svg>随机生成</button>
+          <span class="sp"></span>
+          <button class="btn line sm">取消</button>
+          <button class="btn primary sm">保存</button>
+        </div>
+      </div>
+    </div>
+    <p class="caption"><b>不再用颜色标记口令类型：</b>pin6 与 alnum 的差异靠等宽字体与下方的形态提示表达，避免在同一界面出现第三种色相。</p>
+  </div>
+
+  <div class="head" style="margin-top:var(--s5);border-bottom:0;padding-bottom:0">
+    <p>所有尺寸单位为 px；边框统一 1px；不使用渐变、阴影发光、图标底衬、彩色标签与装饰性徽章。</p>
+  </div>
+
+</div>
+</body>
+</html>

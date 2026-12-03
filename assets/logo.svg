@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="HoneyVault 标志">
+  <title>HoneyVault</title>
+  <rect width="256" height="256" rx="56" fill="#171717"/>
+  <!-- 蜂窝的一格：蜜罐的诱饵库结构 -->
+  <polygon points="128,44 200.7,86 200.7,170 128,212 55.3,170 55.3,86" fill="#fafafa"/>
+  <!-- 居中锁孔：口令库本体藏在格子里 -->
+  <circle cx="128" cy="112" r="27" fill="#171717"/>
+  <path d="M115 130h26l8 42h-42z" fill="#171717"/>
+</svg>

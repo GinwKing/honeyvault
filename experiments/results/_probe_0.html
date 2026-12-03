@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>服务端控制台 · 金融蜜罐口令库</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJIb25leVZhdWx0Ij48cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU2IiBmaWxsPSIjMTcxNzE3Ii8+PHBvbHlnb24gcG9pbnRzPSIxMjgsNDQgMjAwLjcsODYgMjAwLjcsMTcwIDEyOCwyMTIgNTUuMywxNzAgNTUuMyw4NiIgZmlsbD0iI2ZhZmFmYSIvPjxjaXJjbGUgY3g9IjEyOCIgY3k9IjExMiIgcj0iMjciIGZpbGw9IiMxNzE3MTciLz48cGF0aCBkPSJNMTE1IDEzMGgyNmw4IDQyaC00MnoiIGZpbGw9IiMxNzE3MTciLz48L3N2Zz4=">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+/* macOS 语义令牌：窗口灰底 + 白色分组卡片 + 发丝线 + 系统色。
+   与桌面端 gui/style.py 的 THEMES 同一套取值，web 与 app 是同一个产品。 */
+:root{
+  --bg-desktop:#d9d9de;
+  --bg-window:#f2f2f7;
+  --bg-sidebar:rgba(236,236,241,.85);
+  --card:#ffffff;
+  --inset:#f7f7f9;
+  --fg:#1d1d1f; --fg-2:#6e6e73; --fg-3:#a1a1a6;
+  --sep:rgba(60,60,67,.10);
+  --sep-strong:rgba(60,60,67,.18);
+  --accent:#0a7aff; --accent-fg:#fff; --accent-press:#0a6fe6;
+  --accent-soft:rgba(10,122,255,.10);
+  --success:#248a3d; --success-bg:rgba(52,199,89,.14);
+  --warning:#c93400; --warning-bg:rgba(255,159,10,.16);
+  --danger:#d70015;  --danger-bg:rgba(255,59,48,.12);
+  --gray-bg:rgba(118,118,128,.12);
+  --row-hover:rgba(10,122,255,.045);
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  --radius:12px; --radius-sm:7px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",
+         "PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
+  --mono:"SF Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --arrow:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a1a1a6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5L8 10l3.5-3.5'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg-desktop:#0f0f10;
+    --bg-window:#1c1c1e;
+    --bg-sidebar:rgba(40,40,43,.85);
+    --card:#2c2c2e;
+    --inset:#262628;
+    --fg:#f5f5f7; --fg-2:#a1a1a6; --fg-3:#8e8e93;
+    --sep:rgba(255,255,255,.10);
+    --sep-strong:rgba(255,255,255,.16);
+    --accent:#0a84ff; --accent-press:#0a76e0;
+    --accent-soft:rgba(10,132,255,.16);
+    --success:#30d158; --success-bg:rgba(48,209,88,.16);
+    --warning:#ff9f0a; --warning-bg:rgba(255,159,10,.16);
+    --danger:#ff6961;  --danger-bg:rgba(255,69,58,.16);
+    --gray-bg:rgba(118,118,128,.24);
+    --row-hover:rgba(10,132,255,.10);
+    --shadow:0 1px 2px rgba(0,0,0,.30),0 8px 24px rgba(0,0,0,.28);
+    --arrow:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5L8 10l3.5-3.5'/%3E%3C/svg%3E");
+  }
+}
+html,body{height:100%;overflow:hidden}
+body{
+  /* 铺满视口：不再留桌面灰边，窗口壳直接贴合浏览器四边 */
+  margin:0;padding:0;background:var(--bg-desktop);color:var(--fg);
+  font:13px/1.55 var(--font);-webkit-font-smoothing:antialiased;
+  display:flex;justify-content:center;align-items:flex-start;
+}
+a{color:inherit}
+h1,h2,p,ul{margin:0}
+ul{padding-left:1.1em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+
+/* ===== 窗口壳：一台 Mac 窗口（嵌进已有框架时去掉 .window 的圆角与阴影即可） ===== */
+.wrap{width:100%;display:flex;justify-content:center}
+.window{
+  /* 无最大宽度、无外边距、无圆角与投影：这是一块「铺满的窗口」，
+     而不是浮在桌面上的 1360px 卡片。标题栏与侧栏保留，仍是 macOS 布局。 */
+  width:100%;max-width:none;height:100vh;min-height:0;
+  background:var(--bg-window);border-radius:0;
+  box-shadow:none;
+  display:grid;grid-template-columns:224px minmax(0,1fr);
+  grid-template-rows:52px minmax(0,1fr);overflow:hidden;
+}
+
+/* ===== 标题栏 ===== */
+.titlebar{
+  grid-column:1/-1;height:52px;
+  display:flex;align-items:center;gap:16px;padding:0 18px;
+  background:var(--bg-sidebar);
+  backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:.5px solid var(--sep-strong);
+}
+.traffic{display:flex;gap:8px;flex:none}
+.traffic i{width:12px;height:12px;border-radius:50%;display:block}
+.t-red{background:#ff5f57}.t-yel{background:#febc2e}.t-grn{background:#28c840}
+.crumb{font-size:13px;font-weight:500;color:var(--fg-2);letter-spacing:-.01em;white-space:nowrap}
+.crumb b{color:var(--fg);font-weight:600}
+.titlebar .spacer,.card-head .spacer{flex:1}
+.stamp{font-size:11px;color:var(--fg-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ===== 侧栏 ===== */
+.sidebar{
+  background:var(--bg-sidebar);
+  backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-right:.5px solid var(--sep-strong);
+  padding:14px 12px;overflow:auto;
+}
+.brand{display:flex;align-items:center;gap:9px;padding:4px 8px 18px}
+.brand .logo{
+  width:28px;height:28px;border-radius:8px;background:var(--fg);
+  display:grid;place-items:center;flex:none;
+}
+.brand .logo svg{width:18px;height:18px;display:block}
+.brand .logo .lg-plate{fill:var(--card)}
+.brand .logo .lg-hole{fill:var(--fg)}
+.brand span{font-size:14px;font-weight:600;letter-spacing:-.02em;color:var(--fg)}
+.nav-group{margin-bottom:18px}
+.nav-label{font-size:11px;font-weight:600;color:var(--fg-3);padding:0 10px 6px}
+.nav-item{
+  display:flex;align-items:center;gap:9px;height:30px;padding:0 10px;
+  margin-bottom:2px;border-radius:var(--radius-sm);
+  font-size:13px;color:var(--fg);text-decoration:none;
+  transition:background .15s ease;
+}
+.nav-item svg{width:16px;height:16px;color:var(--fg-2);flex:none}
+.nav-item:hover{background:rgba(118,118,128,.14)}
+.nav-item.active{background:var(--accent);color:var(--accent-fg)}
+.nav-item.active svg{color:var(--accent-fg)}
+.nav-item.active:hover{background:var(--accent)}
+
+/* ===== 主内容 ===== */
+.main{overflow:auto;overscroll-behavior:contain;padding:26px 30px 40px;scroll-behavior:smooth}
+.main::-webkit-scrollbar,.sidebar::-webkit-scrollbar{width:10px}
+.main::-webkit-scrollbar-thumb,.sidebar::-webkit-scrollbar-thumb{
+  background:rgba(0,0,0,.16);border-radius:10px;
+  border:3px solid transparent;background-clip:padding-box;
+}
+@media (prefers-color-scheme: dark){
+  .main::-webkit-scrollbar-thumb,.sidebar::-webkit-scrollbar-thumb{
+    background:rgba(255,255,255,.20);background-clip:padding-box;
+  }
+}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.page-head h1{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.page-head p{font-size:12px;color:var(--fg-2);margin-top:5px}
+
+/* 时间范围：三段链接，服务端按 since 过滤，不依赖 JS */
+.seg{display:inline-flex;background:rgba(118,118,128,.12);border-radius:var(--radius-sm);padding:2px;flex:none}
+.seg a{
+  padding:5px 12px;border-radius:6px;font-size:12px;text-decoration:none;
+  color:var(--fg);white-space:nowrap;transition:background .15s ease;
+}
+.seg a:hover{background:rgba(255,255,255,.55)}
+.seg a[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:500}
+@media (prefers-color-scheme: dark){
+  .seg a:hover{background:rgba(255,255,255,.10)}
+  .seg a[aria-pressed="true"]{background:rgba(255,255,255,.16);box-shadow:none}
+}
+
+/* ===== KPI ===== */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kpi{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.kpi .k-label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--fg-2)}
+.kpi .k-label i{width:7px;height:7px;border-radius:50%;flex:none}
+.kpi .k-num{
+  margin-top:8px;font-size:30px;font-weight:700;line-height:1;
+  letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--fg);
+}
+.kpi .k-num small{margin-left:3px;font-size:14px;font-weight:500;color:var(--fg-3);letter-spacing:0}
+.kpi-note{margin:10px 2px 22px;font-size:11px;color:var(--fg-3);line-height:1.6}
+
+/* ===== 分组卡片（details）：抬头是卡片头，内容在卡片内 ===== */
+details.card{
+  background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  margin-bottom:18px;overflow:hidden;scroll-margin-top:12px;
+}
+summary.card-head{
+  display:flex;align-items:center;gap:11px;padding:16px 18px 14px;
+  list-style:none;cursor:pointer;user-select:none;-webkit-user-select:none;
+  transition:background .15s ease;
+}
+summary.card-head::-webkit-details-marker{display:none}
+summary.card-head::marker{content:""}
+summary.card-head:hover{background:var(--inset)}
+details.card[open] > summary.card-head{border-bottom:.5px solid var(--sep)}
+.c-icon{
+  width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent);
+}
+.c-icon svg{width:17px;height:17px}
+/* 内联 SVG 只写路径，描边与颜色统一在这里注入，换图标不会走样 */
+.c-icon svg,.nav-item svg,.btn svg{fill:none;stroke:currentColor;stroke-width:1.5;
+  stroke-linecap:round;stroke-linejoin:round}
+.c-icon.g{background:var(--success-bg);color:var(--success)}
+.c-icon.o{background:var(--warning-bg);color:var(--warning)}
+.c-icon.n{background:var(--gray-bg);color:var(--fg-2)}
+.c-title{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.c-desc{font-size:11.5px;color:var(--fg-2);margin-top:2px}
+.card-meta{font-size:11px;color:var(--fg-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.toggle-label{font-size:11px;color:var(--fg-3);white-space:nowrap}
+.chev{
+  width:14px;height:14px;flex:none;display:inline-flex;
+  align-items:center;justify-content:center;color:var(--fg-3);
+  transition:transform .16s ease;
+}
+.chev svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+details[open] > summary .chev{transform:rotate(90deg)}
+.when-open{display:none}
+details[open] .when-closed{display:none}
+details[open] .when-open{display:inline}
+summary:hover .c-title,summary:hover .chev{color:var(--accent)}
+
+/* ===== 表格：固定布局 + 省略号，列永远裁不到 ===== */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
+#accounts table{min-width:740px}
+#vaults table{min-width:560px}
+#audit table{min-width:760px}
+#devices table{min-width:560px}
+thead th{
+  padding:9px 18px;text-align:left;white-space:nowrap;
+  font-size:11px;font-weight:600;color:var(--fg-2);
+  background:var(--inset);border-top:.5px solid var(--sep);
+  border-bottom:.5px solid var(--sep);
+  overflow:hidden;text-overflow:ellipsis;
+}
+tbody td{
+  padding:11px 18px;color:var(--fg);border-bottom:.5px solid var(--sep);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+tbody tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s ease}
+tbody tr:hover{background:var(--row-hover)}
+th.r,td.r{text-align:right}
+.mono{font-family:var(--mono);font-size:11.5px;color:var(--fg-2);letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
+.dim{color:var(--fg-3)}
+.empty{padding:26px 12px;text-align:center;color:var(--fg-3);font-size:12px}
+
+/* ===== 状态标签：只表达语义 ===== */
+.tag{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;
+  border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap;
+}
+.tag i{width:6px;height:6px;border-radius:50%;flex:none}
+.tag.green{background:var(--success-bg);color:var(--success)}
+.tag.green i{background:var(--success)}
+.tag.orange{background:var(--warning-bg);color:var(--warning)}
+.tag.orange i{background:var(--warning)}
+.tag.red{background:var(--danger-bg);color:var(--danger)}
+.tag.red i{background:var(--danger)}
+.tag.gray{background:var(--gray-bg);color:var(--fg-2)}
+.tag.gray i{display:none}
+
+/* ===== 筛选栏：原生表单，30px 统一高度 ===== */
+.filterbar{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  padding:12px 18px;background:var(--inset);border-bottom:.5px solid var(--sep);
+}
+.filterbar label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.filterbar select,.filterbar input[type="date"]{
+  height:30px;min-width:128px;padding:0 28px 0 10px;
+  font-family:inherit;font-size:12px;color:var(--fg);
+  background:var(--card) var(--arrow) no-repeat right 8px center/13px 13px;
+  border:.5px solid var(--sep-strong);border-radius:var(--radius-sm);
+  appearance:none;-webkit-appearance:none;outline:none;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+.filterbar input[type="date"]{min-width:148px;padding-right:8px;background-image:none}
+.filterbar select:hover,.filterbar input[type="date"]:hover{border-color:var(--fg-3)}
+.filterbar select:focus-visible,.filterbar input[type="date"]:focus-visible{
+  border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,122,255,.20);
+}
+.btn{
+  height:30px;padding:0 16px;border-radius:var(--radius-sm);
+  white-space:nowrap;flex:none;
+  font-family:inherit;font-size:12px;font-weight:500;
+  border:.5px solid var(--sep-strong);background:var(--card);color:var(--fg);
+  text-decoration:none;display:inline-flex;align-items:center;gap:5px;
+  cursor:pointer;transition:background .15s ease,border-color .15s ease;
+}
+.btn:hover{background:var(--inset)}
+.btn:active{background:rgba(118,118,128,.16)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{background:var(--accent-press);border-color:var(--accent-press)}
+.filterbar .note{margin-left:auto;font-size:11px;color:var(--fg-3);font-variant-numeric:tabular-nums}
+
+/* ===== 提示卡片 / 页脚 ===== */
+.notice{
+  background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px 18px;margin-bottom:18px;
+}
+.notice-head{display:flex;align-items:center;gap:11px;margin-bottom:6px}
+.notice h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.notice li{margin-top:5px;font-size:12px;color:var(--fg-2);line-height:1.7}
+.notice b{color:var(--fg);font-weight:600}
+.foot{
+  display:flex;justify-content:space-between;gap:12px;
+  padding:10px 18px;border-top:.5px solid var(--sep);
+  font-size:11px;color:var(--fg-3);font-variant-numeric:tabular-nums;
+}
+.db-line{margin-top:4px;font-size:11px;color:var(--fg-3);word-break:break-all}
+.db-line code{font-family:var(--mono);font-size:11px}
+
+/* ===== 响应式 ===== */
+@media (max-width:1100px){
+  .window{grid-template-columns:200px minmax(0,1fr)}
+  .main{padding:22px 24px 32px}
+}
+@media (max-width:900px){
+  /* 侧栏隐藏后必须切成单列：留一个 0 宽列会把 main 压成一条竖线 */
+  .window{grid-template-columns:minmax(0,1fr)}
+  .sidebar{display:none}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:620px){
+  .kpis{grid-template-columns:minmax(0,1fr)}
+  .page-head{flex-direction:column;align-items:flex-start}
+  .filterbar .note{margin-left:0;width:100%}
+  .card-meta{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<a class="sr-only" href="#console">跳到主要内容</a>
+<div class="wrap" id="console">
+  <div class="window">
+    <header class="titlebar">
+      <span class="traffic" aria-hidden="true"><i class="t-red"></i><i class="t-yel"></i><i class="t-grn"></i></span>
+      <nav class="crumb" aria-label="面包屑">HoneyVault <span aria-hidden="true">›</span> <b>服务端数据</b></nav>
+      <div class="spacer"></div>
+      <span class="stamp">更新于 2026-11-18 17:10:21</span>
+      <span class="tag gray" title="服务端在该端口是否可达"><i></i>服务端离线</span>
+      <a class="btn" href="/docs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/><path d="M6 8.5h4M6 11h4"/></svg>接口文档</a>
+      <a class="btn" href="/panel"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 01-8.5 3.6M3 8a5 5 0 018.5-3.6"/><path d="M11.5 2.6v2.2h-2.2M4.5 13.4v-2.2h2.2"/></svg>刷新</a>
+    </header>
+
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 256 256" aria-hidden="true"><polygon class="lg-plate" points="128,44 200.7,86 200.7,170 128,212 55.3,170 55.3,86"/><circle class="lg-hole" cx="128" cy="112" r="27"/><path class="lg-hole" d="M115 130h26l8 42h-42z"/></svg></span>
+        <span>HoneyVault</span>
+      </div>
+      <nav class="nav-group" aria-label="概览">
+        <div class="nav-label">概览</div>
+        <a class="nav-item active" href="#top" aria-current="page"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="4" rx="1"/><rect x="2.5" y="9.5" width="11" height="4" rx="1"/><circle cx="5" cy="4.5" r=".7" fill="currentColor" stroke="none"/><circle cx="5" cy="11.5" r=".7" fill="currentColor" stroke="none"/></svg>服务端数据</a>
+      </nav>
+      <nav class="nav-group" aria-label="服务端">
+        <div class="nav-label">服务端</div>
+        <a class="nav-item" href="#accounts"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.6" r="2.6"/><path d="M2.9 13.4c0-2.5 2.3-3.9 5.1-3.9s5.1 1.4 5.1 3.9"/></svg>账号表</a>
+        <a class="nav-item" href="#vaults"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.8l5.2 2.6L8 8 2.8 5.4 8 2.8z"/><path d="M2.8 8.4L8 11l5.2-2.6"/></svg>密文版本链</a>
+        <a class="nav-item" href="#devices"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.4" y="3.4" width="11.2" height="7.2" rx="1.1"/><path d="M6.2 13h3.6M8 10.6V13"/></svg>登记设备</a>
+      </nav>
+      <nav class="nav-group" aria-label="安全">
+        <div class="nav-label">安全</div>
+        <a class="nav-item" href="#audit"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l5 2v3.4c0 3.2-2.1 5.6-5 7-2.9-1.4-5-3.8-5-7V3.8z"/><path d="M5.8 8l1.5 1.5 3-3"/></svg>审计日志</a>
+      </nav>
+      <nav class="nav-group" aria-label="文档">
+        <div class="nav-label">文档</div>
+        <a class="nav-item" href="/docs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/><path d="M6 8.5h4M6 11h4"/></svg>接口文档</a>
+      </nav>
+    </aside>
+
+    <main class="main" id="top">
+      <div class="page-head">
+        <div>
+          <h1>服务端数据</h1>
+          <p>账户凭据、密文版本与审计记录的一站式总览</p>
+        </div>
+        <div class="seg" role="group" aria-label="时间范围"><a href="/panel" aria-pressed="true">全部</a><a href="/panel?since=2026-11-12" aria-pressed="false">近 7 天</a><a href="/panel?since=2026-10-20" aria-pressed="false">近 30 天</a></div>
+      </div>
+
+      
+      <div class="kpis">
+        <div class="kpi"><div class="k-label"><i style="background:var(--accent)"></i>密文总量</div><div class="k-num">100,588<small>字节</small></div></div>
+        <div class="kpi"><div class="k-label"><i style="background:var(--success)"></i>账号数</div><div class="k-num">2<small>个</small></div></div>
+        <div class="kpi"><div class="k-label"><i style="background:var(--warning)"></i>版本记录</div><div class="k-num">2<small>条</small></div></div>
+        <div class="kpi"><div class="k-label"><i style="background:var(--fg-3)"></i>审计事件</div><div class="k-num">32<small>条</small></div></div>
+      </div>
+      <p class="kpi-note">数据库文件 135,168 字节；密文总量为各版本 blob 之和（2 条记录）。</p>
+
+      <details class="card" id="accounts" data-key="accounts" open><summary class="card-head"><span class="c-icon " aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.6" r="2.6"/><path d="M2.9 13.4c0-2.5 2.3-3.9 5.1-3.9s5.1 1.4 5.1 3.9"/></svg></span><div><span class="c-title">账号表</span><div class="c-desc">仅存储加盐哈希，无主密码、无 PIN</div></div><div class="spacer"></div><span class="card-meta">2 个</span><span class="toggle-label" aria-hidden="true"><span class="when-closed">展开</span><span class="when-open">收起</span></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></span></summary><div class="block-body"><div class="table-wrap"><table><caption class="sr-only">服务端账号表</caption><colgroup><col style="width:52px"><col style="width:200px"><col><col style="width:96px"><col style="width:96px"><col style="width:168px"></colgroup><thead><tr><th scope="col" class="r">#</th><th scope="col">账号</th><th scope="col">凭据指纹</th><th scope="col" class="r">连续失败</th><th scope="col">状态</th><th scope="col">创建时间</th></tr></thead><tbody><tr><td class="num dim">1</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td class="mono" title="00312cfa939f8c01b240">00312cfa939f8c01b240…</td><td class="num r">0</td><td><span class="tag green"><i></i>正常</span></td><td class="mono">2026-11-15 18:10:46</td></tr><tr><td class="num dim">2</td><td title="111">111</td><td class="mono" title="81cdc22199b9ea96f64e">81cdc22199b9ea96f64e…</td><td class="num r">2</td><td><span class="tag green"><i></i>正常</span></td><td class="mono">2026-11-15 20:26:52</td></tr></tbody></table></div></div></details>
+
+      <details class="card" id="vaults" data-key="vaults" open><summary class="card-head"><span class="c-icon g" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.8l5.2 2.6L8 8 2.8 5.4 8 2.8z"/><path d="M2.8 8.4L8 11l5.2-2.6"/></svg></span><div><span class="c-title">密文版本链</span><div class="c-desc">旧版本保留，可随时回滚</div></div><div class="spacer"></div><span class="card-meta">2 个版本</span><span class="toggle-label" aria-hidden="true"><span class="when-closed">展开</span><span class="when-open">收起</span></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></span></summary><div class="block-body"><div class="table-wrap"><table><caption class="sr-only">密文版本链</caption><colgroup><col><col style="width:88px"><col style="width:120px"><col style="width:168px"></colgroup><thead><tr><th scope="col">账号</th><th scope="col">版本</th><th scope="col" class="r">密文大小</th><th scope="col">上传时间</th></tr></thead><tbody><tr><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag gray">v1</span></td><td class="num r">50,294 B</td><td class="mono">2026-11-15 18:10:47</td></tr><tr><td title="111">111</td><td><span class="tag gray">v1</span></td><td class="num r">50,294 B</td><td class="mono">2026-11-15 20:26:52</td></tr></tbody></table></div></div></details>
+
+      <details class="card" id="audit" data-key="audit"><summary class="card-head"><span class="c-icon o" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.3"/><path d="M8 4.9V8l2.3 1.5"/></svg></span><div><span class="c-title">审计日志</span><div class="c-desc">最近 25 条，含每一次登录失败</div></div><div class="spacer"></div><span class="card-meta">共 32 条</span><span class="toggle-label" aria-hidden="true"><span class="when-closed">展开</span><span class="when-open">收起</span></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></span></summary><div class="block-body"><form class="filterbar" method="get" action="/panel" role="search"><label for="f-action">动作</label><select id="f-action" name="action"><option value="" selected>全部动作</option><option value="register">注册账号</option><option value="login">登录</option><option value="vault_push">上传密文</option></select><label for="f-ok">结果</label><select id="f-ok" name="ok"><option value="" selected>全部结果</option><option value="1">成功</option><option value="0">失败</option></select><label for="f-since">起始日期</label><input type="date" id="f-since" name="since" value=""><button class="btn primary" type="submit">筛选</button><a class="btn" href="/panel">重置</a><span class="note">最近 25 条</span></form><div class="table-wrap"><table><caption class="sr-only">审计日志</caption><colgroup><col style="width:176px"><col style="width:88px"><col style="width:200px"><col style="width:96px"><col></colgroup><thead><tr><th scope="col">时间</th><th scope="col">动作</th><th scope="col">账号</th><th scope="col">结果</th><th scope="col">详情</th></tr></thead><tbody><tr><td class="mono">2026-11-18 17:06:00</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 16:29:52</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 16:27:40</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 15:52:54</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 15:51:41</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 15:11:23</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 15:01:44</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 14:55:58</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 14:38:47</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 14:15:38</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 14:05:56</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 13:56:32</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 13:47:41</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 13:37:16</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-18 13:19:49</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-15 22:18:03</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-15 22:14:10</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-15 20:36:05</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-15 20:32:27</td><td>登录</td><td title="111">111</td><td><span class="tag red"><i></i>失败</span></td><td class="mono" title="bad auth #2">bad auth #2</td></tr><tr><td class="mono">2026-11-15 20:31:31</td><td>登录</td><td title="111">111</td><td><span class="tag red"><i></i>失败</span></td><td class="mono" title="bad auth #1">bad auth #1</td></tr><tr><td class="mono">2026-11-15 20:26:52</td><td>上传密文</td><td class="dim">—</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="v1 50294B">v1 50294B</td></tr><tr><td class="mono">2026-11-15 20:26:52</td><td>注册账号</td><td title="111">111</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="alnum:b99369ff8a9a5cc8,pin6:979fafa2da22c6a0">alnum:b99369ff8a9a5cc8,pin6:979fafa2da22c6a0</td></tr><tr><td class="mono">2026-11-15 20:23:20</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-15 20:20:07</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr><tr><td class="mono">2026-11-15 19:54:16</td><td>登录</td><td title="demo@honeyvault.local">demo@honeyvault.local</td><td><span class="tag green"><i></i>成功</span></td><td class="mono" title="ok">ok</td></tr></tbody></table></div><div class="foot"><span>每页 25 条</span><span>1 – 25 / 32</span></div></div></details>
+
+      <details class="card" id="devices" data-key="devices" open><summary class="card-head"><span class="c-icon n" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.4" y="3.4" width="11.2" height="7.2" rx="1.1"/><path d="M6.2 13h3.6M8 10.6V13"/></svg></span><div><span class="c-title">登记设备</span><div class="c-desc">每台登录过的客户端，用于识别异常设备</div></div><div class="spacer"></div><span class="card-meta">2 台</span><span class="toggle-label" aria-hidden="true"><span class="when-closed">展开</span><span class="when-open">收起</span></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></span></summary><div class="block-body"><div class="table-wrap"><table><caption class="sr-only">登记设备</caption><colgroup><col style="width:200px"><col><col style="width:180px"></colgroup><thead><tr><th scope="col">账号</th><th scope="col">设备名</th><th scope="col">最后在线</th></tr></thead><tbody><tr><td title="demo@honeyvault.local">demo@honeyvault.local</td><td>Ginws</td><td class="mono">2026-11-18 17:06:00</td></tr><tr><td title="111">111</td><td>Ginws</td><td class="mono">2026-11-15 20:26:52</td></tr></tbody></table></div></div></details>
+
+      <div class="notice">
+        <div class="notice-head">
+          <span class="c-icon n" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 7.2v4"/><path d="M8 5.2v.1"/></svg></span>
+          <h2>这一页想说明什么</h2>
+        </div>
+        <ul>
+          <li>服务端能看到的只有：账号名、登录凭据的哈希、密文块、版本号、失败次数。</li>
+          <li>它<b>看不到</b>主密码、交易 PIN、任何一条明文口令——把上面这个数据库整个拷走也一样。</li>
+          <li>所以「服务端被拖库」与「本地文件被偷走」，攻击者拿到的是同一份密文，损失一样多。</li>
+          <li>唯一的例外是元数据：机构名、卡号后四位、用户名、备注是明文存储的。这是蜜罐方案的
+            前提——否则诱饵库无法「包含泄露的凭证」，攻击者靠元数据对不上就能离线筛掉猜测。</li>
+        </ul>
+      </div>
+
+      <p class="db-line">数据库：<code>C:\Users\34801\AppData\Roaming\HoneyVault\server.db</code> · 只读页面 · 每 5 秒自动更新</p>
+    </main>
+  </div>
+</div>
+<script>(function(){
+  var box = document.getElementById('console');
+  if(!box) return;
+
+  function parts(root){
+    return {
+      details: root.querySelectorAll('details[data-key]'),
+      main: root.querySelector('.main'),
+      side: root.querySelector('.sidebar')
+    };
+  }
+
+  // 侧栏锚点指向的是折叠卡片：先展开，否则点「审计日志」只跳到一条收起的抬头
+  function openCard(id){
+    var el = document.getElementById(id);
+    if(el && el.tagName === 'DETAILS' && !el.open) el.open = true;
+    return el;
+  }
+
+  // 只滚 .main，不滚 document：窗口壳（标题栏、侧栏）必须一直在原位。
+  // 原生锚点会连根元素一起滚，标题栏会被推出画面。
+  function jumpTo(id){
+    var el = openCard(id), main = document.querySelector('.main');
+    if(!el || !main) return;
+    var top = el.getBoundingClientRect().top - main.getBoundingClientRect().top
+            + main.scrollTop - 12;
+    // 用 'auto' 而不是 'smooth'：平滑由 CSS 的 scroll-behavior 决定，
+    // 这样「减少动态效果」的用户会直接跳过去，而不是被动看一段动画
+    main.scrollTo({top: Math.max(top, 0), behavior: 'auto'});
+    document.documentElement.scrollTop = 0;
+    if(document.body) document.body.scrollTop = 0;
+  }
+
+  document.addEventListener('click', function(e){
+    if(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if(!a) return;
+    var id = a.getAttribute('href').slice(1);
+    if(!id) return;
+    e.preventDefault();
+    if(history.replaceState) history.replaceState(null, '', '#' + id);
+    jumpTo(id);
+  });
+
+  // 5 秒局部刷新整段替换 DOM：开合状态和滚动位置都要先存后放，
+  // 否则用户正看到审计日志第 20 条，一刷新就被弹回顶部。
+  var keep = {}, scroll = {main: 0, side: 0};
+
+  function snapshot(){
+    keep = {};
+    var p = parts(box);
+    for (var i = 0; i < p.details.length; i++) {
+      keep[p.details[i].getAttribute('data-key')] = p.details[i].open;
+    }
+    scroll.main = p.main ? p.main.scrollTop : 0;
+    scroll.side = p.side ? p.side.scrollTop : 0;
+  }
+
+  function restore(){
+    var p = parts(box);
+    for (var i = 0; i < p.details.length; i++) {
+      var k = p.details[i].getAttribute('data-key');
+      if (k in keep) p.details[i].open = keep[k];
+    }
+    if (p.main) p.main.scrollTop = scroll.main;
+    if (p.side) p.side.scrollTop = scroll.side;
+  }
+
+  // 带 hash 直接打开时，浏览器会先把根元素滚到目标位置（标题栏被推出画面），
+  // 所以等一帧布局稳定后再自己滚 .main，并把根滚动归零。
+  function jumpFromHash(){
+    if(!location.hash) return;
+    function go(){
+      jumpTo(location.hash.slice(1));
+      document.documentElement.scrollTop = 0;
+    }
+    requestAnimationFrame(go);
+    // 图片/字体/表格宽度要等一次布局才稳定，再补一次，避免落在错误位置
+    setTimeout(go, 80);
+  }
+  jumpFromHash();
+  window.addEventListener('load', jumpFromHash);
+  window.addEventListener('hashchange', jumpFromHash);
+
+  if(!window.fetch) return;
+  var hidden = false;
+  document.addEventListener('visibilitychange', function(){ hidden = document.hidden; });
+
+  setInterval(function(){
+    if(hidden) return;
+    snapshot();
+    var qs = location.search ? '&' + location.search.slice(1) : '';
+    fetch('/panel?fragment=1' + qs, {cache:'no-store'})
+      .then(function(r){ return r.ok ? r.text() : Promise.reject(r.status); })
+      .then(function(markup){
+        box.outerHTML = markup;
+        box = document.getElementById('console');
+        restore();
+        if(location.hash) openCard(location.hash.slice(1));
+      })
+      .catch(function(){ /* 服务端重启瞬间会失败，下一个周期自动恢复 */ });
+  }, 5000);
+})();</script>
+
+<script>
+window.addEventListener('load', function(){
+  var a = document.querySelectorAll('.seg a')[0];
+  document.title = 'HREF=' + a.getAttribute('href');
+  a.click();
+});
+</script>
+</body></html>
